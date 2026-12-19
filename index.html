@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="so">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>Nidaamka Stock-ga</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--card:#151518;--card2:#1c1c21;--line:#2c2c33;--gold:#d4af37;--gold2:#f1d37a;--txt:#f2f0e8;--mut:#9a978c;--red:#e5484d;--org:#f5a524;--grn:#3ecf8e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+h2{color:var(--gold);font-size:20px;margin:0 0 14px}
+h3{color:var(--gold);margin:0 0 12px}
+.gx{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#gate{min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:10px;color:var(--mut)}
+#gate b{color:var(--gold);font-size:22px}
+.hint{color:var(--mut);font-size:12.5px;margin:6px 0}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .t{font-weight:700;color:var(--gold);flex:1;min-width:150px}
+header .t small{display:block;color:var(--mut);font-weight:400;font-size:11.5px}
+.badge{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--gold2);cursor:default}
+.badge.pick{cursor:pointer;border-color:var(--gold)}
+.bell{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
+.bell b{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:1px solid transparent;border-radius:10px;padding:8px 14px;cursor:pointer;color:var(--mut);white-space:nowrap}
+nav button.on{color:#111;background:linear-gradient(135deg,var(--gold),var(--gold2));font-weight:700}
+main{padding-top:14px;padding-bottom:40px;max-width:1200px;margin:0 auto}
+#alertbar{background:#3a0d0f;border-bottom:2px solid var(--red);padding-top:10px;padding-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#alertbar .tx{flex:1;min-width:200px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi small{color:var(--mut);font-size:12px}
+.kpi div{font-size:26px;font-weight:800;color:var(--gold);margin-top:2px}
+.kpi.r div{color:var(--red)}.kpi.o div{color:var(--org)}.kpi.g div{color:var(--grn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+.grid2>*{min-width:0}
+@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:end}
+.bar>*{flex:1;min-width:130px}
+.bar .f{flex:0 0 auto;min-width:0}
+label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+.bar label{margin-top:0}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+.btn{display:inline-block;text-decoration:none;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111;border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:500}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.in{background:var(--grn);color:#062}
+.btn.out{background:var(--org);color:#321}
+.btn[disabled]{opacity:.5;cursor:default}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{background:var(--card2);color:var(--gold);text-align:left;font-size:12.5px;padding:10px;white-space:nowrap}
+td{padding:10px;border-top:1px solid var(--line);font-size:14px;vertical-align:middle}
+tr:hover td{background:#18181c}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700}
+.t-ok{background:#0e2a1e;color:var(--grn)}.t-low{background:#3a2806;color:var(--org)}.t-out{background:#3b1012;color:var(--red)}
+.t-in{background:#0e2a1e;color:var(--grn)}.t-xo{background:#3a2806;color:var(--org)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.cell-acts{display:flex;gap:5px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.chip{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px;font-size:12.5px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 20px max(12px,env(safe-area-inset-left,0px));overflow:auto}
+.mbox{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:20px;width:100%;max-width:460px;margin:auto}
+.mbox.alert{border-color:var(--red);text-align:center}
+.mbox.alert h3{color:var(--red);font-size:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:1px solid var(--line);background:var(--card2);padding:10px;border-radius:10px;cursor:pointer;font-weight:700}
+.seg button.on.i{background:var(--grn);color:#062;border-color:var(--grn)}
+.seg button.on.o{background:var(--org);color:#321;border-color:var(--org)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2>*{min-width:0}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);padding:10px 18px;border-radius:12px;z-index:99;max-width:90%}
+#toast.err{border-color:var(--red);color:#ffb4b6}
+[hidden]{display:none!important}
+
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 0,#2a2208 0,var(--bg) 60%)}
+.lbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--gold);border-radius:18px;padding:28px;text-align:center;box-shadow:0 0 40px rgba(212,175,55,.12)}
+.lbox h1{color:var(--gold);font-size:22px;margin:6px 0 4px}
+.lbox .logo{font-size:44px}
+.lbox p{color:var(--mut);font-size:13px;margin:0 0 18px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.roles button{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 4px;cursor:pointer;font-size:13px}
+.roles button.on{border-color:var(--gold);color:var(--gold);background:#241e08}
+.lbox input{text-align:center;font-size:18px;margin-bottom:12px}
+#printArea{display:none}
+@media print{
+ body.pa{background:#fff!important}
+ body.pa #app,body.pa #login,body.pa #gate,body.pa #ov,body.pa #toast{display:none!important}
+ body.pa::before{display:none}
+ body.pa #printArea{display:block;color:#000;background:#fff;padding:24px;font-family:Arial,sans-serif}
+ #printArea h1{font-size:26px;letter-spacing:2px;text-align:center;color:#000;margin:0}
+ #printArea h2{font-size:17px;text-align:center;color:#555;font-weight:400;margin:2px 0 6px}
+ #printArea p{text-align:center;font-size:12px;color:#444;margin:4px 0}
+ #printArea .pk{display:flex;gap:10px;margin:16px 0}
+ #printArea .pk div{flex:1;border:1px solid #999;border-radius:6px;padding:10px;text-align:center;font-size:12px}
+ #printArea .pk b{font-size:22px}
+ #printArea table{min-width:0;width:100%;border-collapse:collapse}
+ #printArea th{background:#222;color:#fff;padding:8px;font-size:12px;text-align:left}
+ #printArea td{border:1px solid #bbb;padding:7px 8px;font-size:13px;color:#000}
+ #printArea tr.tt td{background:#eee;font-weight:700}
+ #printArea .sig{display:flex;justify-content:space-between;margin-top:50px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+ <div class="lbox">
+  <div class="logo">📦</div>
+  <h1>Nidaamka Stock-ga</h1>
+  <p id="lshop">Kofia Cafe</p>
+  <div class="roles" id="roles"></div>
+  <input id="pin" type="password" autocomplete="current-password" placeholder="Furaha sirta ah" onkeydown="if(event.key==='Enter')doLogin()">
+  <button class="btn" id="lbtn" style="width:100%" onclick="doLogin()">Gal</button>
+  <div class="hint" id="lmsg"></div>
+ </div>
+</div>
+<div id="gate" class="gx"><b>📦 Nidaamka Stock-ga</b><span id="gmsg">Waa la furayaa…</span></div>
+
+<div id="app" hidden>
+ <header class="gx">
+  <div class="t"><span id="hshop">Kofia Cafe</span><small>Nidaamka Xisaabinta Stock-ga</small></div>
+  <span class="badge" id="hrole"></span>
+  <div class="bell" onclick="go('dash')" title="Digniinaha">🔔<b id="bcount" hidden>0</b></div>
+  <button class="btn ghost sm" onclick="logout()">Ka bax</button>
+ </header>
+ <div id="alertbar" class="gx" hidden></div>
+ <nav id="nav" class="gx"></nav>
+ <main id="main" class="gx"></main>
+</div>
+
+<div id="ov" hidden></div>
+<div id="toast" hidden></div>
+<div id="printArea"></div>
+
+<script>
+/* ===== 1) HALKAN GELI FIREBASE CONFIG-GAAGA (eeg SETUP_SOMALI.md) ===== */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyBHHbL13w-i-VOk1akSf43gzuL_lXs0CaE",
+  authDomain:"stock-management-f473f.firebaseapp.com",
+  projectId:"stock-management-f473f",
+  storageBucket:"stock-management-f473f.firebasestorage.app",
+  messagingSenderId:"1069982040836",
+  appId:"1:1069982040836:web:923a89d34fd45ccf940651"
+};
+/* ===== 2) Email-ka saddexda akoon (waa inay la mid yihiin kuwa Firebase iyo firestore.rules) ===== */
+const ACCOUNTS={manager:'maamul@kofia.app',shiftA:'shifta@kofia.app',shiftB:'shiftb@kofia.app'};
+</script>
+<script>
+const ROLES={manager:'Maamulka',shiftA:'Shift A',shiftB:'Shift B',viewer:'Daawade'};
+const PERM={manager:['move','prod','del','set'],shiftA:['move'],shiftB:['move'],viewer:[]};
+const UNITS=['xabo','kartoon','kg','xabbad','litir','bac','kale'];
+
+let FS=null,AUTH=null,DB=null,DL=true,ME=null,role='',view='dash',MT='out',shown=false,seenAlerts=null,subs=[],pickRole='manager';
+const TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+let db={products:[],moves:[],settings:{shop:'Kofia Cafe',sound:true}};
+const ready={p:false,m:false};
+const F={q:'',cat:'',mfrom:'',mto:'',mtype:'',mpid:'',mperson:'',rfrom:'',rto:''};
+
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const N=n=>{n=+n||0;return Number.isInteger(n)?n.toLocaleString('en-US'):(+n.toFixed(2)).toLocaleString('en-US')};
+const can=a=>!!role&&(PERM[role]||[]).includes(a);
+function nowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+const today=()=>nowLocal().slice(0,10);
+function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+const fmt=t=>t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4)+' '+t.slice(11,16):'';
+function toast(m,t){const e=$('#toast');e.textContent=m;e.className=t==='err'?'err':'';e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)}
+function setGate(m){$('#gmsg').textContent=m}
+async function wr(p){try{await p;return true}catch(e){toast('Kaydinta way fashilantay ('+((e&&e.code)||'khalad')+')','err');return false}}
+
+/* ---------- stock logic ---------- */
+function stockMap(){const m={};db.products.forEach(p=>m[p.id]=+p.open||0);db.moves.forEach(x=>{if(x.pid in m)m[x.pid]+=x.type==='in'?+x.qty:-x.qty});return m}
+function status(p,q){return q<=0?'out':q<=(+p.min||0)?'low':'ok'}
+const STX={out:['Dhamaaday','t-out'],low:['Ku dhow dhamaad','t-low'],ok:['Fiican','t-ok']};
+const qtyTxt=(p,q)=>N(q)+' '+(p?p.unit:'');
+function daysLeft(p,q){
+  if(q<=0)return '0';
+  const from=daysAgo(30);
+  const outs=db.moves.filter(m=>m.pid===p.id&&m.type==='out'&&m.ts>=from);
+  if(!outs.length)return 'Lama garan';
+  const first=outs.reduce((a,m)=>m.ts<a?m.ts:a,outs[0].ts);
+  const span=Math.min(30,Math.max(1,(Date.now()-new Date(first).getTime())/864e5));
+  const avg=outs.reduce((s,m)=>s+ +m.qty,0)/span;
+  return avg>0?Math.max(0,Math.floor(q/avg))+' maalin':'Lama garan';
+}
+function alerts(){const sm=stockMap();return db.products.map(p=>({p,q:sm[p.id]})).filter(x=>x.q<=(+x.p.min||0)).sort((a,b)=>a.q-b.q)}
+const people=()=>[...new Set(db.moves.map(m=>m.person).filter(Boolean))].sort();
+const pname=id=>(db.products.find(p=>p.id===id)||{name:'(la tirtiray)'}).name;
+const punit=id=>(db.products.find(p=>p.id===id)||{unit:''}).unit;
+function beep(){
+  if(!db.settings.sound)return;
+  try{const a=new(window.AudioContext||window.webkitAudioContext)();
+    [0,.28,.56].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=880;g.gain.value=.07;o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.16)})}catch(e){}
+}
+function waHref(){
+  const al=alerts();
+  const t=`⚠ DIGNIIN STOCK — ${db.settings.shop}\n`+al.map(x=>`• ${x.p.name}: ${x.q<=0?'DHAMAADAY':N(x.q)+' '+x.p.unit+' harsan'} (xad-hoose ${N(x.p.min)})`).join('\n')+`\n${fmt(nowLocal())}`;
+  return 'https://wa.me/?text='+encodeURIComponent(t);
+}
+
+/* ---------- startup ---------- */
+function showLogin(msg){$('#gate').hidden=true;$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').textContent=msg||'';drawLogin()}
+function drawLogin(){
+  $('#roles').innerHTML=[['manager','Maamulka'],['shiftA','Shift A'],['shiftB','Shift B']].map(([k,v])=>`<button class="${k===pickRole?'on':''}" onclick="pickRole='${k}';drawLogin()">${v}</button>`).join('');
+}
+async function doLogin(){
+  const pw=$('#pin').value;if(!pw)return toast('Geli furaha sirta ah','err');
+  $('#lbtn').disabled=true;
+  try{await AUTH.signInWithEmailAndPassword(ACCOUNTS[pickRole],pw);$('#pin').value=''}
+  catch(e){toast(e&&e.code==='auth/network-request-failed'?'Internet ma jiro':'Furaha sirta ah waa khalad','err')}
+  $('#lbtn').disabled=false;
+}
+function logout(){if(AUTH)AUTH.signOut()}
+function boot(){
+  db.settings.sound=LS.get('sound')!=='0';
+  if(typeof firebase==='undefined'){setGate('Firebase ma soo dejin. Hubi internet-ka oo dib u cusbooneysii.');return}
+  if(/PASTE/.test(JSON.stringify(FIREBASE_CONFIG))){showLogin('Firebase config lama gelin. Fur SETUP_SOMALI.md oo raac tillaabooyinka.');return}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  AUTH=firebase.auth();FS=firebase.firestore();
+  DB={doc:p=>({set:d=>FS.doc(p).set(d),delete:()=>FS.doc(p).delete()})};
+  AUTH.onAuthStateChanged(u=>{if(u)start(u);else stop()});
+}
+function stop(){
+  subs.forEach(f=>{try{f()}catch(e){}});subs=[];
+  ready.p=false;ready.m=false;shown=false;role='';seenAlerts=null;db.products=[];db.moves=[];
+  closeModal();showLogin('');
+}
+function start(u){
+  const em=String(u.email||'').toLowerCase();
+  const key=Object.keys(ACCOUNTS).find(k=>ACCOUNTS[k].toLowerCase()===em);
+  if(!key){AUTH.signOut();setTimeout(()=>showLogin('Akoonkan ma lahan fasax.'),0);return}
+  role=key;ME={id:u.uid};
+  $('#login').hidden=true;$('#app').hidden=true;$('#gate').hidden=false;setGate('Waa la furayaa…');
+  setTimeout(()=>{if(!shown)setGate('Xogta lama gaadhi karo wali. Hubi internet-ka.')},10000);
+  const fail=e=>setGate('Xogta lama akhrin karo ('+((e&&e.code)||'khalad')+'). Hubi Firestore rules.');
+  subs.push(FS.collection('products').onSnapshot(s=>{db.products=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));ready.p=true;onData()},fail));
+  subs.push(FS.collection('moves').onSnapshot(s=>{db.moves=s.docs.map(d=>({id:d.id,...d.data()}));ready.m=true;onData()},fail));
+  subs.push(FS.doc('config/main').onSnapshot(s=>{if(s.exists&&s.data().shop)db.settings.shop=String(s.data().shop);if(shown)renderChrome()},()=>{}));
+}
+function onData(){
+  if(!ready.p||!ready.m)return;
+  if(!shown){
+    shown=true;$('#gate').hidden=true;$('#app').hidden=false;render();
+    seenAlerts=new Set(alerts().map(a=>a.p.id));
+    if(seenAlerts.size)beep();
+    return;
+  }
+  refresh();checkNew();
+}
+function checkNew(){
+  const ids=new Set(alerts().map(a=>a.p.id));
+  if(seenAlerts)[...ids].filter(i=>!seenAlerts.has(i)).forEach(i=>{toast('⚠ '+pname(i)+' waa ku dhow dhamaadaa');beep()});
+  seenAlerts=ids;
+}
+async function seedData(){
+  if(!can('prod'))return;
+  const b=FS.batch();
+  SEED.forEach(([n,c,u,mn,k,o],i)=>b.set(FS.doc('products/p'+(i+1)),{name:n,cat:c,unit:u,min:mn,cost:0,kg:k,open:o,order:i+1,created:nowLocal()}));
+  b.set(FS.doc('config/main'),{shop:'Kofia Cafe'});
+  if(await wr(b.commit()))toast('✅ Xogta bilowga waa la geliyay');
+}
+const SEED=[
+['Peach','Flavour Syrup','xabo',6,3,22],['Pineapple','Flavour Syrup','xabo',6,3,16],['Mango','Flavour Syrup','xabo',6,3,15],['Strawberry','Flavour Syrup','xabo',6,3,6],['Vanilla','Flavour Syrup','xabo',6,3,20],['Caramel','Flavour Syrup','xabo',6,3,18],['Blueberry','Flavour Syrup','xabo',6,3,15],['Lemonade','Flavour Syrup','xabo',6,3,15],['Blue Lagoon','Flavour Syrup','xabo',6,3,16],['Passion Fruit','Flavour Syrup','xabo',6,3,14],
+['Mint','Flavour Syrup','xabo',6,3,0],['Apple','Flavour Syrup','xabo',6,3,0],['White Chocolate','Flavour Syrup','xabo',6,3,0],['Salted Caramel','Flavour Syrup','xabo',6,3,0],['Watermelon','Flavour Syrup','xabo',6,3,0],
+['Caramel Sauce','Sauce','xabo',6,0,0],['Mango Sauce','Sauce','xabo',6,0,0],['Raspberry Sauce','Sauce','xabo',6,0,0],
+['Caano','Alaab kale','litir',5,0,0],['Condensed milk','Alaab kale','xabo',5,0,0],['Sonkor','Alaab kale','bac',5,25,0],['Daqiiq','Alaab kale','bac',5,25,0],['Caano Powder','Alaab kale','bac',5,2.5,0],['Bun','Alaab kale','kg',5,1,0]
+];
+
+/* ---------- shell ---------- */
+const TABS=[['dash','📊 Guudmar'],['stock','📦 Alaabta'],['moves','🔁 Dhaqdhaqaaq'],['report','🧾 Warbixin'],['count','🧮 Tirinta'],['set','⚙ Dejin']];
+function go(v){view=v;render();window.scrollTo(0,0)}
+function renderChrome(){
+  $('#hshop').textContent=db.settings.shop;
+  const hr=$('#hrole');hr.textContent=ROLES[role]||'Dooro shift';hr.className='badge';
+  $('#nav').innerHTML=TABS.filter(t=>!['set','count'].includes(t[0])||can('set')).map(t=>`<button class="${t[0]===view?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
+  const al=alerts();
+  $('#bcount').hidden=!al.length;$('#bcount').textContent=al.length;
+  const bar=$('#alertbar');
+  if(al.length){
+    bar.hidden=false;
+    bar.innerHTML=`<div class="tx">⚠ <b>${al.length} alaab ayaa dhamaanaysa:</b> ${al.slice(0,4).map(x=>`${esc(x.p.name)} (${x.q<=0?'dhamaaday':N(x.q)+' '+esc(x.p.unit)+' harsan'})`).join(' · ')}${al.length>4?' …':''}</div><a class="btn sm" target="_blank" rel="noopener" href="${esc(waHref())}">WhatsApp u dir</a>`;
+  }else bar.hidden=true;
+}
+function render(){
+  renderChrome();
+  const m=$('#main');
+  ({dash:pageDash,stock:pageStock,moves:pageMoves,report:pageReport,count:pageCount,set:pageSet}[view])(m);
+}
+function refresh(){
+  renderChrome();
+  if(view==='dash')pageDash($('#main'));
+  else if(view==='stock')drawStock();
+  else if(view==='moves')drawMoves();
+  else if(view==='report')drawReport();
+}
+
+/* ---------- dashboard ---------- */
+function pageDash(m){
+  const sm=stockMap(),al=alerts(),td=today();
+  const inT=db.moves.filter(x=>x.type==='in'&&x.ts.slice(0,10)===td).length;
+  const outT=db.moves.filter(x=>x.type==='out'&&x.ts.slice(0,10)===td).length;
+  const zero=al.filter(x=>x.q<=0).length;
+  const from=daysAgo(30),by={};
+  db.moves.filter(x=>x.type==='out'&&x.ts>=from&&x.person).forEach(x=>{by[x.person]=(by[x.person]||0)+1});
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const rec=[...db.moves].sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,8);
+  const kg=db.products.reduce((s,p)=>s+(sm[p.id]||0)*(+p.kg||0),0);
+  m.innerHTML=`
+  <div class="kpis">
+   <div class="kpi"><small>Alaabta guud</small><div>${db.products.length}</div></div>
+   <div class="kpi o"><small>Ku dhow dhamaad</small><div>${al.length-zero}</div></div>
+   <div class="kpi r"><small>Dhamaaday</small><div>${zero}</div></div>
+   <div class="kpi g"><small>Soo gal maanta (jeer)</small><div>${inT}</div></div>
+   <div class="kpi"><small>Bax maanta (jeer)</small><div>${outT}</div></div>
+   <div class="kpi"><small>Culeys guud (kg)</small><div>${N(kg)}</div></div>
+  </div>
+  <div class="grid2">
+   <div class="card"><h3>⚠ Digniinaha Stock-ga</h3>
+    ${al.length?`<div class="tw"><table style="min-width:420px"><tr><th>Alaab</th><th>Hadhay</th><th>Xad-hoose</th><th></th></tr>${al.map(x=>`<tr><td>${esc(x.p.name)}</td><td class="num" style="color:${x.q<=0?'var(--red)':'var(--org)'}">${esc(qtyTxt(x.p,x.q))}</td><td>${N(x.p.min)}</td><td>${can('move')?`<button class="btn in sm" onclick="openMove('${x.p.id}','in')">＋ Soo gal</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="empty">✅ Alaab walba stock-ga wuu ku filan yahay</div>'}
+   </div>
+   <div class="card"><h3>👤 Qofafka ugu badan qaatay (30 maalmood)</h3>
+    ${top.length?top.map(([n,c])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(n)}</span><b style="color:var(--gold)">${c} jeer</b></div>`).join(''):'<div class="empty">Wali xog ma jirto</div>'}
+   </div>
+  </div>
+  <div class="card"><h3>🕒 Dhaqdhaqaaqii u dambeeyay</h3>${movesTable(rec,false)}</div>`;
+}
+
+/* ---------- products ---------- */
+function pageStock(m){
+  const cats=[...new Set(db.products.map(p=>p.cat).filter(Boolean))].sort();
+  m.innerHTML=`<h2>📦 Alaabta & Stock-ga</h2>
+  <div class="bar">
+   <div><label for="sq">Raadi</label><input id="sq" placeholder="Magaca alaabta…" value="${esc(F.q)}" oninput="F.q=this.value;drawStock()"></div>
+   <div><label for="sc">Qayb</label><select id="sc" onchange="F.cat=this.value;drawStock()"><option value="">Dhammaan</option>${cats.map(c=>`<option ${c===F.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+   ${can('prod')?`<div class="f"><button class="btn" onclick="openProd()">＋ Alaab cusub</button></div>`:''}
+   ${can('move')?`<div class="f"><button class="btn ghost" onclick="openMove()">🔁 Dhaqdhaqaaq</button></div>`:''}
+   ${DL?`<div class="f"><button class="btn ghost" onclick="printStock()">🖨 Warbixin PDF</button></div>`:''}
+  </div><div class="tw" id="stockTbl"></div>`;
+  drawStock();
+}
+function drawStock(){
+  const el=$('#stockTbl');if(!el)return;
+  const sm=stockMap(),q=F.q.toLowerCase();
+  const list=db.products.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!F.cat||p.cat===F.cat));
+  el.innerHTML=list.length?`<table><tr><th>Alaabta</th><th>Qayb</th><th>Hadhay</th><th>Culeys</th><th>Xad-hoose</th><th>Xaalad</th><th>Dhamaad ku dhow</th><th></th></tr>${list.map(p=>{const q=sm[p.id],s=status(p,q);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.cat||'—')}</td><td class="num">${esc(qtyTxt(p,q))}</td><td>${p.kg?N(q*p.kg)+' kg':'—'}</td><td>${N(p.min)}</td><td><span class="tag ${STX[s][1]}">${STX[s][0]}</span></td><td>${daysLeft(p,q)}</td><td><div class="cell-acts">${can('move')?`<button class="btn in sm" onclick="openMove('${p.id}','in')">＋</button><button class="btn out sm" onclick="openMove('${p.id}','out')">−</button>`:''}${can('prod')?`<button class="btn ghost sm" onclick="openProd('${p.id}')">✎</button>`:''}${can('del')?`<button class="btn ghost sm" onclick="delProd('${p.id}')">🗑</button>`:''}</div></td></tr>`}).join('')}</table>`:`<div class="empty">Alaab lama helin.${can('prod')?(db.products.length?' Ku dar alaab cusub.':'<br><br><button class="btn" onclick="seedData()">Geli xogta bilowga (24 alaab)</button><br><br>Ama ku dar alaab cusub.'):''}</div>`;
+}
+function openProd(id){
+  if(!can('prod'))return;
+  const p=id?db.products.find(x=>x.id===id):{name:'',cat:'',unit:'xabo',min:5,cost:0,open:0,kg:0};
+  if(!p)return;
+  const cats=[...new Set(db.products.map(x=>x.cat).filter(Boolean))];
+  modal(`<h3>${id?'Wax ka beddel alaabta':'Alaab cusub'}</h3>
+  <label for="pn">Magaca alaabta *</label><input id="pn" value="${esc(p.name)}">
+  <div class="row2"><div><label for="pc">Qayb</label><input id="pc" list="cl" value="${esc(p.cat)}"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div><label for="pu">Cutubka</label><select id="pu">${UNITS.map(u=>`<option ${u===p.unit?'selected':''}>${u}</option>`).join('')}</select></div></div>
+  <div class="row2"><div><label for="pm">Xad-hoose (digniin)</label><input id="pm" type="number" min="0" step="any" value="${p.min}"></div>
+  <div><label for="pp">Qiimaha cutubka ($)</label><input id="pp" type="number" min="0" step="any" value="${p.cost||0}"></div></div>
+  <label for="pk">Culeyska cutubka kasta (kg)</label><input id="pk" type="number" min="0" step="any" value="${p.kg||0}">
+  <label for="po">${id?'Stock-ga bilowga (hadda)':'Stock-ga bilowga'}</label><input id="po" type="number" min="0" step="any" value="${p.open}">
+  <div class="hint">Alarm-ku wuu dhacayaa marka stock-ga uu gaaro ama ka hooseeyo xad-hoosaha.</div>
+  <div class="acts"><button class="btn ghost" onclick="closeModal()">Jooji</button><button class="btn" id="savebtn" onclick="saveProd('${id||''}')">Kaydi</button></div>`);
+}
+async function saveProd(id){
+  const name=$('#pn').value.trim();if(!name)return toast('Geli magaca alaabta','err');
+  if(db.products.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return toast('Alaabtan horey ayay u jirtay','err');
+  const old=id?db.products.find(x=>x.id===id):null;
+  const d={name,cat:$('#pc').value.trim(),unit:$('#pu').value,min:+$('#pm').value||0,cost:+$('#pp').value||0,kg:+$('#pk').value||0,open:+$('#po').value||0,
+    order:old?(old.order||0):Math.max(0,...db.products.map(p=>p.order||0))+1,created:old?(old.created||nowLocal()):nowLocal()};
+  $('#savebtn').disabled=true;
+  if(await wr(DB.doc('products/'+(id||uid())).set(d))){closeModal();toast('✅ La kaydiyay')}else $('#savebtn').disabled=false;
+}
+function delProd(id){
+  if(!can('del'))return;
+  const mv=db.moves.filter(m=>m.pid===id);
+  ask(`Ma tirtirtaa <b>${esc(pname(id))}</b>?${mv.length?`<br>Waxaa sidoo kale tirtirmaya ${mv.length} dhaqdhaqaaq.`:''}`,'Tirtir',async()=>{
+    for(const m of mv){if(!await wr(DB.doc('moves/'+m.id).delete()))return}
+    if(await wr(DB.doc('products/'+id).delete()))toast('La tirtiray');
+  });
+}
+
+/* ---------- movements ---------- */
+function openMove(pid,type){
+  if(!can('move'))return toast('Awood ma lihid','err');
+  if(!db.products.length)return toast('Marka hore alaab ku dar','err');
+  modal(`<h3>Diiwaangeli dhaqdhaqaaq</h3>
+  <div class="seg"><button id="tIn" onclick="setT('in')">⬇ Soo gal</button><button id="tOut" onclick="setT('out')">⬆ Bax</button></div>
+  <label for="mp">Alaabta</label><select id="mp" onchange="mInfo()">${db.products.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <div class="hint" id="mi"></div>
+  <div class="row2"><div><label for="mq" id="mql">Tirada *</label><input id="mq" type="number" min="0" step="any" inputmode="decimal" placeholder="tirada"></div><div><label for="md">Taariikh & saacad</label><input id="md" type="datetime-local" value="${nowLocal()}" ${can('set')?'':'readonly'}></div></div>
+  <label id="mpl" for="mw"></label><input id="mw" list="ppl" autocomplete="off">
+  <datalist id="ppl">${people().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <label for="mn">Faahfaahin (ikhtiyaari)</label><input id="mn" placeholder="Sabab / lambar rasiid…">
+  <div class="acts"><button class="btn ghost" onclick="closeModal()">Jooji</button><button class="btn" id="savebtn" onclick="saveMove()">Kaydi</button></div>`);
+  setT(type||'out');
+}
+function setT(t){
+  MT=t;$('#tIn').className=t==='in'?'on i':'';$('#tOut').className=t==='out'?'on o':'';
+  $('#mpl').textContent=t==='out'?'Qofka qaatay / kala baxay stock-ga *':'Ka yimid (iibiye) / qofka soo geliyay';
+  mInfo();
+}
+function mInfo(){
+  const id=$('#mp').value,p=db.products.find(x=>x.id===id);if(!p)return;
+  $('#mi').innerHTML=`Hadda jira: <b style="color:var(--gold)">${esc(qtyTxt(p,stockMap()[id]))}</b> · Xad-hoose: ${N(p.min)}`;
+  $('#mq').step=p.unit==='xabo'?'1':'any';
+  $('#mql').textContent='Tirada ('+p.unit+') *';
+}
+async function saveMove(){
+  const pid=$('#mp').value,qty=+$('#mq').value,ts=can('set')?$('#md').value:nowLocal(),person=$('#mw').value.trim(),note=$('#mn').value.trim();
+  const p=db.products.find(x=>x.id===pid);if(!p)return;
+  if(!(qty>0))return toast('Geli xadi sax ah','err');
+  if(!ts)return toast('Dooro taariikhda','err');
+  if(MT==='out'&&!person)return toast('Geli magaca qofka qaatay','err');
+  const cur=stockMap()[pid];
+  if(MT==='out'&&qty>cur)return toast(`Stock-ga kuma filna! Hadda jira ${N(cur)} ${p.unit}`,'err');
+  const type=MT,nq=cur+(type==='in'?qty:-qty);
+  $('#savebtn').disabled=true;
+  const m={pid,type,qty,ts,person,note,by:role,uid:(ME&&ME.id)||'',at:TS()};
+  if(!await wr(DB.doc('moves/'+uid()).set(m))){$('#savebtn').disabled=false;return}
+  closeModal();
+  if(type==='out'&&nq<=(+p.min||0))showAlert(p,nq);else toast(type==='in'?'✅ Soo galay la diiwaangeliyay':'✅ Bixitaan la diiwaangeliyay');
+}
+function showAlert(p,q){
+  beep();
+  modal(`<div style="font-size:54px">🚨</div><h3>${q<=0?'STOCK-GA WAA DHAMAADAY!':'DIGNIIN: STOCK-GA WAA DHAMAADAYAA!'}</h3>
+  <p style="font-size:18px;margin:10px 0"><b>${esc(p.name)}</b></p>
+  <p>Hadhay: <b style="color:var(--red);font-size:24px">${esc(qtyTxt(p,q))}</b></p>
+  <p class="hint">Xad-hoosaha: ${N(p.min)} ${esc(p.unit)} · Fadlan soo dalbo alaabta</p>
+  <div class="acts" style="justify-content:center"><a class="btn" target="_blank" rel="noopener" href="${esc(waHref())}">WhatsApp u dir</a><button class="btn ghost" onclick="closeModal()">Waan fahmay</button></div>`,true);
+}
+function filtMoves(from,to){
+  return db.moves.filter(x=>(!from||x.ts.slice(0,10)>=from)&&(!to||x.ts.slice(0,10)<=to)).sort((a,b)=>b.ts.localeCompare(a.ts));
+}
+function balances(){
+  const run={};db.products.forEach(p=>run[p.id]=+p.open||0);const b={};
+  [...db.moves].sort((a,c)=>a.ts.localeCompare(c.ts)).forEach(x=>{if(x.pid in run){run[x.pid]+=x.type==='in'?+x.qty:-x.qty;b[x.id]=run[x.pid]}});
+  return b;
+}
+function movesTable(list,del){
+  if(!list.length)return '<div class="empty">Dhaqdhaqaaq ma jiro</div>';
+  const bal=balances();
+  return `<div class="tw"><table><tr><th>Taariikh</th><th>Nooc</th><th>Alaab</th><th>Xadi</th><th>Qofka</th><th>Shift</th><th>Faahfaahin</th><th>Hadhay</th>${del?'<th></th>':''}</tr>${list.map(x=>`<tr><td style="white-space:nowrap">${fmt(x.ts)}</td><td><span class="tag ${x.type==='in'?'t-in':'t-xo'}">${x.type==='in'?'⬇ Soo galay':'⬆ Baxay'}</span></td><td>${esc(pname(x.pid))}</td><td class="num">${x.type==='in'?'+':'−'}${N(x.qty)} ${esc(punit(x.pid))}</td><td>${esc(x.person||'—')}</td><td>${esc(ROLES[x.by]||'—')}</td><td>${esc(x.note||'')}</td><td class="num">${bal[x.id]!==undefined?N(bal[x.id]):''}</td>${del?`<td>${can('del')?`<button class="btn ghost sm" onclick="delMove('${x.id}')">🗑</button>`:''}</td>`:''}</tr>`).join('')}</table></div>`;
+}
+function pageMoves(m){
+  m.innerHTML=`<h2>🔁 Dhaqdhaqaaqa Stock-ga</h2>
+  <div class="bar">
+   <div><label>Laga bilaabo</label><input type="date" value="${F.mfrom}" onchange="F.mfrom=this.value;drawMoves()"></div>
+   <div><label>Ilaa</label><input type="date" value="${F.mto}" onchange="F.mto=this.value;drawMoves()"></div>
+   <div><label>Nooc</label><select onchange="F.mtype=this.value;drawMoves()"><option value="">Dhammaan</option><option value="in" ${F.mtype==='in'?'selected':''}>Soo galay</option><option value="out" ${F.mtype==='out'?'selected':''}>Baxay</option></select></div>
+   <div><label>Alaab</label><select onchange="F.mpid=this.value;drawMoves()"><option value="">Dhammaan</option>${db.products.map(p=>`<option value="${p.id}" ${p.id===F.mpid?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+   <div><label>Qofka</label><input placeholder="Magac…" value="${esc(F.mperson)}" oninput="F.mperson=this.value;drawMoves()"></div>
+   ${can('move')?`<div class="f"><button class="btn" onclick="openMove()">＋ Cusub</button></div>`:''}
+   ${DL?`<div class="f"><button class="btn ghost" onclick="exportCSV()">⬇ CSV</button></div>`:''}
+  </div><div id="mvTbl"></div>`;
+  drawMoves();
+}
+function movesFiltered(){
+  const q=F.mperson.toLowerCase();
+  return filtMoves(F.mfrom,F.mto).filter(x=>(!F.mtype||x.type===F.mtype)&&(!F.mpid||x.pid===F.mpid)&&(!q||(x.person||'').toLowerCase().includes(q)));
+}
+function drawMoves(){const el=$('#mvTbl');if(!el)return;const l=movesFiltered();el.innerHTML=`<div class="hint">${l.length} dhaqdhaqaaq</div>`+movesTable(l,true)}
+function delMove(id){
+  if(!can('del'))return;
+  ask('Ma tirtirtaa dhaqdhaqaaqan?','Tirtir',async()=>{if(await wr(DB.doc('moves/'+id).delete()))toast('La tirtiray')});
+}
+function saveFile(name,data){
+  const type=/\.csv$/.test(name)?'text/csv':'application/json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('✅ Fayl waa la soo dejiyay');
+}
+function exportCSV(list){
+  list=Array.isArray(list)?list:movesFiltered();
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Taariikh','Nooc','Alaab','Xadi','Cutub','Qofka','Shift','Faahfaahin']].concat(list.map(x=>[fmt(x.ts),x.type==='in'?'Soo galay':'Baxay',pname(x.pid),x.qty,punit(x.pid),x.person||'',ROLES[x.by]||'',x.note||'']));
+  saveFile('dhaqdhaqaaq_'+today()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'));
+}
+
+/* ---------- report ---------- */
+function pageReport(m){
+  m.innerHTML=`<h2>🧾 Warbixinta</h2>
+  <div class="bar">
+   <div><label>Laga bilaabo</label><input type="date" value="${F.rfrom}" onchange="F.rfrom=this.value;drawReport()"></div>
+   <div><label>Ilaa</label><input type="date" value="${F.rto}" onchange="F.rto=this.value;drawReport()"></div>
+   <div class="f"><button class="btn ghost" onclick="F.rfrom=daysAgo(7).slice(0,10);F.rto=today();render()">7 maalmood</button></div>
+   <div class="f"><button class="btn ghost" onclick="F.rfrom=daysAgo(30).slice(0,10);F.rto=today();render()">30 maalmood</button></div>
+   ${DL?`<div class="f"><button class="btn" onclick="printStock()">🖨 Daabac / PDF</button></div><div class="f"><button class="btn ghost" onclick="exportCSV(filtMoves(F.rfrom,F.rto))">⬇ CSV</button></div>`:''}
+  </div><div id="rep"></div>`;
+  drawReport();
+}
+function drawReport(){
+  const el=$('#rep');if(!el)return;
+  const l=filtMoves(F.rfrom,F.rto),sm=stockMap();
+  const per=F.rfrom||F.rto?`${F.rfrom?fmt(F.rfrom+'T00:00').slice(0,10):'bilowga'} → ${F.rto?fmt(F.rto+'T00:00').slice(0,10):'maanta'}`:'Waqti walba';
+  const prod=db.products.map(p=>{const a=l.filter(x=>x.pid===p.id);return{p,i:a.filter(x=>x.type==='in').reduce((s,x)=>s+ +x.qty,0),o:a.filter(x=>x.type==='out').reduce((s,x)=>s+ +x.qty,0),q:sm[p.id]}});
+  const by={},sh={};
+  l.forEach(x=>{const k=ROLES[x.by]||'—';const e=sh[k]=sh[k]||{i:0,o:0};if(x.type==='in')e.i++;else e.o++});
+  l.filter(x=>x.type==='out').forEach(x=>{const k=x.person||'(aan la sheegin)';const e=by[k]=by[k]||{n:0,it:{}};e.n++;const nm=pname(x.pid);e.it[nm]=e.it[nm]||{q:0,u:punit(x.pid)};e.it[nm].q+=+x.qty});
+  el.innerHTML=`<div class="card"><h3>${esc(db.settings.shop)} — Warbixinta Stock-ga</h3><div class="hint">Muddada: ${per}</div></div>
+  <div class="card"><h3>Alaab-alaab</h3><div class="tw"><table><tr><th>Alaab</th><th>Soo galay</th><th>Baxay</th><th>Hadhay hadda</th><th>Xaalad</th></tr>${prod.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="num" style="color:var(--grn)">+${N(r.i)}</td><td class="num" style="color:var(--org)">−${N(r.o)}</td><td class="num">${esc(qtyTxt(r.p,r.q))}</td><td><span class="tag ${STX[status(r.p,r.q)][1]}">${STX[status(r.p,r.q)][0]}</span></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Xog ma jirto</td></tr>'}</table></div></div>
+  <div class="card"><h3>Shift-yada</h3><div class="tw"><table style="min-width:300px"><tr><th>Shift</th><th>Soo gal (jeer)</th><th>Bax (jeer)</th></tr>${Object.entries(sh).map(([k,e])=>`<tr><td><b>${esc(k)}</b></td><td class="num">${e.i}</td><td class="num">${e.o}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Xog ma jirto</td></tr>'}</table></div></div>
+  <div class="card"><h3>Qofka kala baxay stock-ga</h3><div class="tw"><table><tr><th>Qofka</th><th>Tirada jeer</th><th>Alaabta uu qaatay</th></tr>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,e])=>`<tr><td><b>${esc(k)}</b></td><td class="num">${e.n}</td><td>${Object.entries(e.it).map(([n,v])=>`<span class="chip">${esc(n)}: <b>${N(v.q)}</b> ${esc(v.u)}</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Xog ma jirto</td></tr>'}</table></div></div>
+  <div class="card"><h3>Dhammaan dhaqdhaqaaqa</h3>${movesTable(l,false)}</div>`;
+}
+function printStock(){
+  const sm=stockMap();let tb=0,tk=0;
+  const rows=db.products.map((p,i)=>{const q=sm[p.id],kg=q*(+p.kg||0);tb+=q;tk+=kg;return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${N(q)} ${esc(p.unit)}</td><td>${p.kg?N(kg):'—'}</td></tr>`}).join('');
+  const a=$('#printArea');
+  a.innerHTML=`<h1>${esc(db.settings.shop).toUpperCase()}</h1><h2>Warbixinta Stock-ga</h2><p>Taariikh: ${fmt(nowLocal())} · Hargeisa, Somaliland</p>
+  <div class="pk"><div><b>${db.products.length}</b><br>Alaab</div><div><b>${N(tk)} kg</b><br>Culeys guud (alaabta culeyska leh)</div></div>
+  <table><tr><th>#</th><th>Alaab</th><th>Tirada</th><th>Culeys (kg)</th></tr>${rows}<tr class="tt"><td></td><td>WADARTA CULEYSKA</td><td></td><td>${N(tk)}</td></tr></table>
+  <div class="sig"><span>Tiriyay (magac & saxiix): ____________</span><span>Maamulka (magac & saxiix): ____________</span></div>`;
+  document.body.classList.add('pa');
+  window.addEventListener('afterprint',()=>document.body.classList.remove('pa'),{once:true});
+  window.print();
+}
+
+/* ---------- count (manager only) ---------- */
+function pageCount(m){
+  if(!can('set')){m.innerHTML='<div class="empty">Maamulka keliya ayaa tirinta geli kara</div>';return}
+  const sm=stockMap();
+  m.innerHTML=`<h2>🧮 Tirinta Stock-ga</h2><div class="hint">Geli tirada dhabta ah ee aad tiriday. Farqiga ayaa isla markiiba soo baxaya; "Hagaaji" wuxuu stock-ga nidaamka ka dhigayaa tirinta, farqigana wuxuu ku diiwaangelayaa Dhaqdhaqaaq.</div>
+  <div class="tw"><table style="min-width:480px"><tr><th>Alaab</th><th>Nidaamka</th><th>Tirinta dhabta ah</th><th>Farqi</th></tr>${db.products.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td class="num">${esc(qtyTxt(p,sm[p.id]))}</td><td><input type="number" min="0" step="any" id="c_${p.id}" aria-label="Tirinta ${esc(p.name)}" style="max-width:120px" oninput="calcDiff('${p.id}')"></td><td class="num" id="d_${p.id}">—</td></tr>`).join('')}</table></div>
+  <div class="acts"><button class="btn" id="cntbtn" onclick="applyCount()">Hagaaji stock-ga</button></div>`;
+}
+function calcDiff(id){
+  const v=$('#c_'+id).value,e=$('#d_'+id);
+  if(v===''){e.textContent='—';e.style.color='';return}
+  const d=+v-stockMap()[id];e.textContent=(d>0?'+':'')+N(d);e.style.color=d===0?'var(--grn)':d<0?'var(--red)':'var(--org)';
+}
+function applyCount(){
+  if(!can('set'))return;
+  const sm=stockMap(),ch=[];
+  db.products.forEach(p=>{const el=$('#c_'+p.id);if(!el||el.value==='')return;const diff=+el.value-sm[p.id];if(diff)ch.push([p,diff])});
+  if(!ch.length)return toast('Farqi ma jiro');
+  ask(`<b>${ch.length} alaab</b> ayaa la hagaajinayaa:<br>`+ch.map(([p,d])=>esc(p.name)+': '+(d>0?'+':'')+N(d)).join('<br>'),'Hagaaji',async()=>{
+    const ts=nowLocal();
+    for(const [p,d] of ch){
+      const m={pid:p.id,type:d>0?'in':'out',qty:Math.abs(d),ts,person:'Tirinta (Maamulka)',note:'Hagaajin tirinta ('+(d>0?'+':'')+N(d)+')',by:role,uid:(ME&&ME.id)||'',at:TS()};
+      if(!await wr(DB.doc('moves/'+uid()).set(m)))return;
+    }
+    toast('✅ Stock-ga waa la hagaajiyay');render();
+  });
+}
+
+/* ---------- settings (manager only) ---------- */
+function pageSet(m){
+  if(!can('set')){m.innerHTML='<div class="empty">Awood ma lihid</div>';return}
+  m.innerHTML=`<h2>⚙ Dejin</h2>
+  <div class="card"><h3>Guud</h3>
+   <label for="sshop">Magaca meesha</label><input id="sshop" value="${esc(db.settings.shop)}">
+   <label><input type="checkbox" id="ssnd" style="width:auto;margin-right:8px" ${db.settings.sound?'checked':''}>Alarm-ka codka (beep), qalabkan oo keliya</label>
+   <div class="acts"><button class="btn" onclick="saveSet()">Kaydi dejinta</button></div>
+  </div>
+  <div class="card"><h3>Akoonnada</h3>
+   <div class="hint">Saddex akoon ayaa jira: Maamulka, Shift A iyo Shift B. Furayaasha sirta ah waxaa lagu beddelaa <b>Firebase Console → Authentication → Users</b> (Reset password). Shift-yadu waxay diiwaangelin karaan soo gal iyo bax oo keliya, waxba ma tirtiri karaan, ma beddeli karaan.</div>
+  </div>
+  ${DL?`<div class="card"><h3>Kaydka</h3><div class="acts" style="justify-content:flex-start"><button class="btn" onclick="saveFile('stock_backup_'+today()+'.json',JSON.stringify({products:db.products,moves:db.moves,settings:{shop:db.settings.shop}}))">⬇ Soo deji Backup</button></div></div>`:''}`;
+}
+async function saveSet(){
+  if(!can('set'))return;
+  const shop=$('#sshop').value.trim()||'Stock';
+  db.settings.sound=$('#ssnd').checked;LS.set('sound',db.settings.sound?'1':'0');
+  if(await wr(DB.doc('config/main').set({shop}))){db.settings.shop=shop;renderChrome();toast('✅ La kaydiyay')}
+}
+
+/* ---------- modal ---------- */
+function modal(h,alertStyle){const o=$('#ov');o.innerHTML=`<div class="mbox ${alertStyle?'alert':''}">${h}</div>`;o.hidden=false}
+function closeModal(){$('#ov').hidden=true;$('#ov').innerHTML=''}
+function ask(html,ok,fn){
+  modal(`<h3>Xaqiiji</h3><div style="margin:8px 0 4px">${html}</div><div class="acts"><button class="btn ghost" onclick="closeModal()">Jooji</button><button class="btn red" id="askok">${esc(ok)}</button></div>`);
+  $('#askok').onclick=()=>{closeModal();fn()};
+}
+$('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov'&&role)closeModal()});
+
+boot();
+</script>
+</body>
+</html>
